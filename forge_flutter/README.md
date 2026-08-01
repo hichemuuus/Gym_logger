@@ -335,7 +335,47 @@ Uninstall the old version first: `adb uninstall com.forge.app`.
 
 ---
 
-## 9. Notes & limitations
+## 9. Distributing the APK (GitHub Releases)
+
+The repo ships a CI workflow (`.github/workflows/release-apk.yml`) that builds
+signed release APKs and attaches them to a GitHub Release. This is the
+recommended distribution channel — no MediaFire links, versioned, free.
+
+### One-time setup (do this before your first release)
+
+1. **Back up the keystore.** `android/app/forge-release.keystore` and
+   `android/key.properties` are gitignored and never leave your machine. If
+   they are lost, existing installs can never be updated — store a copy in a
+   password manager / private storage.
+2. **Add the keystore to GitHub Secrets** (repo → Settings → Secrets and
+   variables → Actions):
+   - `ANDROID_KEYSTORE_BASE64` — contents of `forge-release.keystore` encoded
+     as base64: `certutil -encode forge-release.keystore out.b64` (Windows) or
+     `base64 -w0 forge-release.keystore` (Linux/macOS), then paste the one-line
+     output (without the `BEGIN CERTIFICATE` wrappers if using certutil — the
+     workflow expects raw base64 of the file).
+   - `KEYSTORE_PASSWORD` / `KEY_PASSWORD` / `KEY_ALIAS` — the values from
+     `android/key.properties`.
+
+### Releasing
+
+1. Point the app at your public backend:
+   `flutter build apk --release --dart-define=API_BASE_URL=https://your-host`
+   (the CI workflow currently builds with the default base URL — add the
+   `--dart-define` to the workflow's build steps when you have a hosted API).
+2. Bump `version:` in `pubspec.yaml` (e.g. `1.1.0+2`).
+3. Tag and push:
+   `git tag v1.1.0 && git push origin v1.1.0`
+4. The workflow builds the universal APK plus per-ABI splits, uploads them to
+   the Release, and users install by enabling "Install unknown apps" for their
+   browser/downloader. Play Protect may warn — expected for sideloaded apps.
+
+> For Google Play, replace this with an AAB (`flutter build appbundle`) and
+> the Play Console upload — the same keystore is used.
+
+---
+
+## 10. Notes & limitations
 
 - **Offline-first**: not implemented in this port. The Flutter app makes live
   HTTP calls to the backend. Adding Drift (SQLite) for offline caching is a

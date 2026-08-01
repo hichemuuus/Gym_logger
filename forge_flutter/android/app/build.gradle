@@ -15,6 +15,14 @@ if (localPropertiesFile.exists()) {
 def flutterVersionCode = localProperties.getProperty("flutter.versionCode") ?: "1"
 def flutterVersionName = localProperties.getProperty("flutter.versionName") ?: "1.0"
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader("UTF-8") { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
 android {
     namespace = "com.forge.app"
     compileSdk = 34
@@ -29,6 +37,15 @@ android {
         jvmTarget = "17"
     }
 
+    signingConfigs {
+        release {
+            keyAlias keystoreProperties["keyAlias"]
+            keyPassword keystoreProperties["keyPassword"]
+            storeFile keystoreProperties["storeFile"] ? file(keystoreProperties["storeFile"]) : null
+            storePassword keystoreProperties["storePassword"]
+        }
+    }
+
     defaultConfig {
         applicationId = "com.forge.app"
         minSdk = 23
@@ -39,8 +56,9 @@ android {
 
     buildTypes {
         release {
-            // For production, replace with your own keystore config.
-            signingConfig = signingConfigs.debug
+            // Signs with the release keystore (android/key.properties, gitignored)
+            // when present; falls back to the debug key for local dev builds.
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = false
             shrinkResources = false
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
