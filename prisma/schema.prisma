@@ -1,0 +1,307 @@
+// AI Gym Logger & Nutrition App — Prisma schema
+// SQLite backend (offline-first friendly, mirrors what a Postgres prod schema would look like)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// USER & PROFILE
+// ────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  // Profile / settings
+  sex           String   @default("male") // male | female | other
+  birthDate     DateTime?
+  heightCm      Float?
+  unitSystem    String   @default("metric") // metric | imperial
+  activityLevel String   @default("moderate") // sedentary | light | moderate | active | very_active
+  goal          String   @default("recomp") // lose | gain | maintain | recomp
+  dailyCalorieTarget Int?
+  dailyProteinTarget  Int?
+  dailyCarbTarget     Int?
+  dailyFatTarget      Int?
+  dailyWaterTargetMl  Int  @default(3000)
+  // Gamification
+  level          Int     @default(1)
+  xp             Int     @default(0)
+  totalXp        Int     @default(0)
+  workoutStreak  Int     @default(0)
+  nutritionStreak Int    @default(0)
+  longestStreak  Int     @default(0)
+  // Theme
+  theme          String  @default("dark") // dark | light | system
+  accentColor    String  @default("lime")
+  // Notifications
+  notifyWorkout  Boolean @default(true)
+  notifyMeal     Boolean @default(true)
+  notifyHydration Boolean @default(true)
+  notifySleep    Boolean @default(false)
+  notifyRecovery Boolean @default(true)
+  // Meta
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  workouts       WorkoutSession[]
+  meals          Meal[]
+  measurements   BodyMeasurement[]
+  physiquePhotos PhysiquePhoto[]
+  achievements   UserAchievement[]
+  coachThreads   CoachThread[]
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// EXERCISE LIBRARY
+// ────────────────────────────────────────────────────────────────────────────
+
+model Exercise {
+  id              String   @id @default(cuid())
+  name            String
+  // muscle groups: chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, core, forearms, traps
+  primaryMuscles   String   // comma separated (SQLite has no arrays)
+  secondaryMuscles String?
+  equipment        String   // barbell | dumbbell | machine | cable | bodyweight | kettlebell | band | other
+  category         String   // compound | isolation | cardio | mobility
+  difficulty       String   @default("intermediate") // beginner | intermediate | advanced
+  instructions     String?
+  tips             String?
+  commonMistakes   String?
+  imageUrl         String?
+  isCompound       Boolean  @default(false)
+  isFavorite       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  sets             WorkoutSet[]
+  // For analytics
+  // PR computed from sets
+
+  @@index([name])
+  @@index([primaryMuscles])
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// WORKOUT TRACKING
+// ────────────────────────────────────────────────────────────────────────────
+
+model WorkoutSession {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String   @default("Workout")
+  // push | pull | legs | upper | lower | full_body | custom | cardio
+  split         String   @default("custom")
+  startedAt     DateTime @default(now())
+  endedAt       DateTime?
+  durationSec   Int?
+  totalVolumeKg Float    @default(0)
+  totalSets     Int      @default(0)
+  totalReps     Int      @default(0)
+  notes         String?
+  // mood: 1-5
+  perceivedExertion Int?
+  mood               Int?
+  completed         Boolean @default(false)
+
+  sets          WorkoutSet[]
+
+  @@index([userId])
+  @@index([startedAt])
+  @@index([completed])
+}
+
+model WorkoutSet {
+  id            String   @id @default(cuid())
+  sessionId     String
+  session       WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId    String
+  exercise      Exercise @relation(fields: [exerciseId], references: [id])
+  // set meta
+  setNumber     Int
+  setType       String   @default("working") // warmup | working | drop | failure | superset
+  supersetGroup String?  // groups sets that belong to same superset
+  // metrics
+  weightKg      Float    @default(0)
+  reps          Int      @default(0)
+  rpe           Float?   // rate of perceived exertion 1-10
+  rir           Int?     // reps in reserve
+  tempo         String?  // e.g. "3-1-1-0"
+  restSec       Int?
+  completed     Boolean  @default(true)
+  notes         String?
+  // derived
+  estimated1RM  Float?
+  volumeKg      Float    @default(0)
+  isPR          Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([exerciseId])
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// NUTRITION
+// ────────────────────────────────────────────────────────────────────────────
+
+model Meal {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // breakfast | lunch | dinner | snack
+  mealType    String   @default("snack")
+  name        String
+  consumedAt  DateTime @default(now())
+  totalCalories Int    @default(0)
+  totalProteinG Float @default(0)
+  totalCarbsG   Float @default(0)
+  totalFatG     Float @default(0)
+  totalFiberG   Float @default(0)
+  totalSodiumMg Float @default(0)
+  servings      Float  @default(1)
+  imageUrl      String?
+  source        String @default("manual") // manual | ai | barcode | recipe
+  confidence    Float? // for AI-detected meals
+  notes         String?
+  isFavorite    Boolean @default(false)
+  createdAt     DateTime @default(now())
+
+  items        MealItem[]
+
+  @@index([userId])
+  @@index([consumedAt])
+}
+
+model MealItem {
+  id          String   @id @default(cuid())
+  mealId      String
+  meal        Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  name        String
+  quantityG   Float    @default(100)
+  calories    Int
+  proteinG    Float
+  carbsG      Float
+  fatG        Float
+  fiberG      Float?
+  sodiumMg    Float?
+
+  @@index([mealId])
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// BODY MEASUREMENTS & PHYSIQUE
+// ────────────────────────────────────────────────────────────────────────────
+
+model BodyMeasurement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  measuredAt  DateTime @default(now())
+  weightKg    Float?
+  bodyFatPct  Float?
+  muscleMassKg Float?
+  waistCm     Float?
+  hipCm       Float?
+  chestCm     Float?
+  armCm       Float?
+  thighCm     Float?
+  neckCm      Float?
+  shouldersCm Float?
+  // physique est from AI
+  symmetryScore Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([measuredAt])
+}
+
+model PhysiquePhoto {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // front | side | back
+  pose        String   @default("front")
+  imageUrl    String
+  takenAt     DateTime @default(now())
+  // AI-estimated metrics
+  estimatedBodyFatPct Float?
+  estimatedWaistCm    Float?
+  shoulderToWaistRatio Float?
+  muscleFullnessScore Float?  // 0-100
+  fatDistributionScore Float? // 0-100
+  symmetryScore       Float?  // 0-100
+  aiConfidence        Float?
+  aiAnalysis          String? // raw text from VLM
+  createdAt           DateTime @default(now())
+
+  @@index([userId])
+  @@index([takenAt])
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// GAMIFICATION
+// ────────────────────────────────────────────────────────────────────────────
+
+model Achievement {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String
+  icon        String
+  category    String   // workout | nutrition | streak | physique | coach
+  xpReward    Int      @default(50)
+  tier        String   @default("bronze") // bronze | silver | gold | platinum
+  threshold   Int      @default(1)
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  unlockedAt    DateTime @default(now())
+  progress      Int      @default(0)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// AI COACH
+// ────────────────────────────────────────────────────────────────────────────
+
+model CoachThread {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String   @default("New conversation")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  messages    CoachMessage[]
+
+  @@index([userId])
+}
+
+model CoachMessage {
+  id          String   @id @default(cuid())
+  threadId    String
+  thread      CoachThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role        String   // user | assistant
+  content     String
+  // optional structured insights
+  insights    String?  // JSON string of structured recommendations
+  createdAt   DateTime @default(now())
+
+  @@index([threadId])
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple lime "flame" mark on transparent background.
+     For production, replace with a proper vector logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#A3E635"
+        android:pathData="M54,30 C50,40 46,46 42,52 C38,58 35,64 35,72 C35,82 44,90 54,90 C64,90 73,82 73,72 C73,64 70,58 66,52 C62,46 58,40 54,30 Z"/>
+    <path
+        android:fillColor="#0A0A0A"
+        android:pathData="M54,55 C52,60 50,63 48,66 C46,69 45,72 45,76 C45,82 49,86 54,86 C59,86 63,82 63,76 C63,72 62,69 60,66 C58,63 56,60 54,55 Z"/>
+</vector>
