@@ -359,10 +359,11 @@ recommended distribution channel — no MediaFire links, versioned, free.
 
 ### Releasing
 
-1. Point the app at your public backend:
-   `flutter build apk --release --dart-define=API_BASE_URL=https://your-host`
-   (the CI workflow currently builds with the default base URL — add the
-   `--dart-define` to the workflow's build steps when you have a hosted API).
+1. Point the app at your public backend by setting the repo **variable**
+   `API_BASE_URL` (Settings → Secrets and variables → Actions → Variables)
+   to your hosted HTTPS API, e.g. `https://api.forge.app`. The workflow
+   injects it via `--dart-define`; until you set it, builds fall back to the
+   emulator default (`http://10.0.2.2:3000`).
 2. Bump `version:` in `pubspec.yaml` (e.g. `1.1.0+2`).
 3. Tag and push:
    `git tag v1.1.0 && git push origin v1.1.0`
