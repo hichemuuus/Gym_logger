@@ -70,8 +70,6 @@ dev_dependencies:
   json_serializable: ^6.8.0
   retrofit_generator: ^8.1.2
   riverpod_generator: ^2.4.3
-  custom_lint: ^0.6.4
-  riverpod_lint: ^2.3.13
 
 flutter:
   uses-material-design: true
