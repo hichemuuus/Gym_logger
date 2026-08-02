@@ -122,7 +122,7 @@ class PhysiqueScreen extends ConsumerWidget {
                       child: Text(
                         DateTime.parse(date).toIso8601String().substring(0, 10) == DateTime.now().toIso8601String().substring(0, 10)
                             ? 'Today'
-                            : '${DateTime.parse(date).weekday.name[0].toUpperCase()}${DateTime.parse(date).weekday.name.substring(1).toLowerCase()}, ${formatShortDate(DateTime.parse(date))}',
+                            : '${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][DateTime.parse(date).weekday - 1]}, ${formatShortDate(DateTime.parse(date))}',
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
                     ),

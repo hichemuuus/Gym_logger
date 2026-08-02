@@ -106,6 +106,52 @@ class User {
     'notifyHydration': notifyHydration, 'notifySleep': notifySleep,
     'notifyRecovery': notifyRecovery,
   };
+
+  User copyWith({
+    String? name,
+    String? sex,
+    double? heightCm,
+    String? unitSystem,
+    String? activityLevel,
+    String? goal,
+    int? dailyCalorieTarget,
+    int? dailyProteinTarget,
+    int? dailyCarbTarget,
+    int? dailyFatTarget,
+    int? dailyWaterTargetMl,
+    bool? notifyWorkout,
+    bool? notifyMeal,
+    bool? notifyHydration,
+    bool? notifySleep,
+    bool? notifyRecovery,
+  }) => User(
+    id: id,
+    email: email,
+    name: name ?? this.name,
+    sex: sex ?? this.sex,
+    birthDate: birthDate,
+    heightCm: heightCm ?? this.heightCm,
+    unitSystem: unitSystem ?? this.unitSystem,
+    activityLevel: activityLevel ?? this.activityLevel,
+    goal: goal ?? this.goal,
+    dailyCalorieTarget: dailyCalorieTarget ?? this.dailyCalorieTarget,
+    dailyProteinTarget: dailyProteinTarget ?? this.dailyProteinTarget,
+    dailyCarbTarget: dailyCarbTarget ?? this.dailyCarbTarget,
+    dailyFatTarget: dailyFatTarget ?? this.dailyFatTarget,
+    dailyWaterTargetMl: dailyWaterTargetMl ?? this.dailyWaterTargetMl,
+    level: level,
+    xp: xp,
+    totalXp: totalXp,
+    workoutStreak: workoutStreak,
+    nutritionStreak: nutritionStreak,
+    longestStreak: longestStreak,
+    theme: theme,
+    notifyWorkout: notifyWorkout ?? this.notifyWorkout,
+    notifyMeal: notifyMeal ?? this.notifyMeal,
+    notifyHydration: notifyHydration ?? this.notifyHydration,
+    notifySleep: notifySleep ?? this.notifySleep,
+    notifyRecovery: notifyRecovery ?? this.notifyRecovery,
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -697,13 +743,16 @@ class DraftSet {
     required this.setType, required this.weightKg, required this.reps,
     this.rpe, this.rir, this.restSec, required this.completed,
   });
-  DraftSet copyWith({
-    double? weightKg, int? reps, double? rpe, int? rir, int? restSec, bool? completed,
-    String? setType,
-  }) => DraftSet(
-    exerciseId: exerciseId, exerciseName: exerciseName, setNumber: setNumber,
-    setType: setType ?? this.setType, weightKg: weightKg ?? this.weightKg,
-    reps: reps ?? this.reps, rpe: rpe ?? this.rpe, rir: rir ?? this.rir,
-    restSec: restSec ?? this.restSec, completed: completed ?? this.completed,
+  DraftSet copyWith(Map<String, dynamic> patch) => DraftSet(
+    exerciseId: exerciseId,
+    exerciseName: exerciseName,
+    setNumber: setNumber,
+    setType: (patch['setType'] as String?) ?? setType,
+    weightKg: (patch['weightKg'] as num?)?.toDouble() ?? weightKg,
+    reps: (patch['reps'] as num?)?.toInt() ?? reps,
+    rpe: patch.containsKey('rpe') ? (patch['rpe'] as num?)?.toDouble() : rpe,
+    rir: patch.containsKey('rir') ? (patch['rir'] as num?)?.toInt() : rir,
+    restSec: patch.containsKey('restSec') ? (patch['restSec'] as num?)?.toInt() : restSec,
+    completed: (patch['completed'] as bool?) ?? completed,
   );
 }

@@ -449,7 +449,7 @@ class _StrengthChart extends StatelessWidget {
         return LineChartBarData(
           spots: spots, isCurved: true, curveSmoothness: 0.3,
           color: color, barWidth: 2,
-          dotData: const FlDotData(show: true, radius: 3),
+          dotData: const FlDotData(show: true),
         );
       }).toList(),
     ));
@@ -501,17 +501,18 @@ class _MuscleRadar extends StatelessWidget {
     if (data.muscleDistribution.isEmpty) return const SizedBox.shrink();
     final maxV = data.muscleDistribution.map((m) => m.volume).reduce((a, b) => a > b ? a : b);
     return RadarChart(RadarChartData(
-      radarBackgroundColor: Colors.transparent,
-      radarBorderData: BorderSide(color: fc.border),
       radarBackgroundColor: fc.border.withOpacity(0.3),
+      radarBorderData: BorderSide(color: fc.border),
       tickCount: 4,
       ticksTextStyle: const TextStyle(fontSize: 8, color: Colors.grey),
       tickBorderData: BorderSide(color: fc.border, width: 1),
       gridBorderData: BorderSide(color: fc.border, width: 1),
       titlePositionPercentageOffset: 0.2,
       getTitle: (idx, angle) {
-        if (idx >= data.muscleDistribution.length) return '';
-        return data.muscleDistribution[idx].muscle[0].toUpperCase() + data.muscleDistribution[idx].muscle.substring(1);
+        if (idx >= data.muscleDistribution.length) return const RadarChartTitle(text: '');
+        return RadarChartTitle(
+          text: data.muscleDistribution[idx].muscle[0].toUpperCase() + data.muscleDistribution[idx].muscle.substring(1),
+        );
       },
       titleTextStyle: const TextStyle(fontSize: 9, color: Colors.grey),
       dataSets: [

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import '../../core/router.dart';
 import '../../core/theme.dart';
+import '../widgets/widgets.dart';
 
 /// Main app scaffold with sidebar (tablet+) or bottom nav (phone).
 class AppShell extends StatefulWidget {

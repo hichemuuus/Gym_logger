@@ -136,7 +136,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     childAspectRatio: 3.5,
                     children: [
                       _TargetField('Calories', _form!.dailyCalorieTarget, 'kcal',
-                          (v) => _form = _form!.copyWith(dailyCalorieTarget: v), Icons.target),
+                          (v) => _form = _form!.copyWith(dailyCalorieTarget: v), Icons.local_fire_department),
                       _TargetField('Protein', _form!.dailyProteinTarget, 'g',
                           (v) => _form = _form!.copyWith(dailyProteinTarget: v), Icons.bolt),
                       _TargetField('Carbs', _form!.dailyCarbTarget, 'g',

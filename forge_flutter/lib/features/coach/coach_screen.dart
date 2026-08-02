@@ -123,7 +123,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (thread) {
               if (thread == null) return const Center(child: Text('No thread'));
-              final messages = thread.messages.toList();
+              var messages = thread.messages.toList();
               if (_optimistic != null) {
                 messages = [...messages, CoachMessage(
                   id: 'optimistic', role: 'user', content: _optimistic!, createdAt: DateTime.now(),
@@ -236,7 +236,7 @@ class _MessageBubble extends StatelessWidget {
                       styleSheet: MarkdownStyleSheet(
                         p: TextStyle(fontSize: 14, height: 1.5, color: Theme.of(context).colorScheme.onSurface),
                         strong: const TextStyle(fontWeight: FontWeight.w700),
-                        bullet: TextStyle(fontSize: 14, color: fc.primary),
+                        listBullet: TextStyle(fontSize: 14, color: fc.primary),
                       ),
                     ),
             ),
