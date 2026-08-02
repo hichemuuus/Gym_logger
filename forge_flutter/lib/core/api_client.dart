@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'constants.dart';
 
@@ -23,10 +24,7 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Generic JSON fetch helper with error wrapping.
-Future<T> fetchJson<T>(
+/// Generic JSON fetch helper with error wrapping.Future<T> fetchJson<T>(
   Dio dio, {
   required String path,
   Map<String, dynamic>? query,

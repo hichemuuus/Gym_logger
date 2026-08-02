@@ -936,7 +936,7 @@ class _ExerciseLibraryState extends ConsumerState<_ExerciseLibrary> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (exercises) {
-        final muscles = ['all', ...{for (final e in exercises) ...e.primaryMuscles}}.toList()..sort();
+        final muscles = ['all', ...{for (final e in exercises) ...e.primaryMuscles}].toList()..sort();
         final filtered = exercises.where((e) {
           if (_muscleFilter != 'all' && !e.primaryMuscles.contains(_muscleFilter)) return false;
           if (_query.isNotEmpty && !e.name.toLowerCase().contains(_query.toLowerCase())) return false;

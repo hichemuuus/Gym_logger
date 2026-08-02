@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/api_client.dart';
-import '../core/constants.dart';
-import 'models/models.dart';
+import '../models/models.dart';
+import '../../core/api_client.dart';
+import '../../core/constants.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // USER
