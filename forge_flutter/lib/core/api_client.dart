@@ -24,7 +24,8 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
-/// Generic JSON fetch helper with error wrapping.Future<T> fetchJson<T>(
+/// Generic JSON fetch helper with error wrapping.
+Future<T> fetchJson<T>(
   Dio dio, {
   required String path,
   Map<String, dynamic>? query,
