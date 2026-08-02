@@ -68,7 +68,8 @@ class _SaveSet {
   final String setType;
   final double weightKg;
   final int reps;
-  final double? rpe, rir;
+  final double? rpe;
+  final int? rir;
   final int? restSec;
   final bool completed;
   const _SaveSet({required this.exerciseId, required this.setNumber, required this.setType, required this.weightKg, required this.reps, this.rpe, this.rir, this.restSec, required this.completed});
