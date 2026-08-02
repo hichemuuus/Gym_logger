@@ -58,6 +58,18 @@ that runs with plain `node server.js`. The middleware enforces rate limits
 caching. HTTPS terminates at your reverse proxy; SQLite lives in
 `prisma/dev.db` by default — mount it on persistent storage.
 
+The `Dockerfile` packages the standalone server for any container host
+(e.g. Render, Railway, Fly.io, a VPS):
+
+```bash
+docker build -t forge-backend .
+docker run -p 3000:3000 --env DATABASE_URL="file:/app/prisma/dev.db" forge-backend
+```
+
+Mount the SQLite file and, once you have a hosted HTTPS URL, set the repo
+`API_BASE_URL` variable (Settings → Secrets and variables → Actions →
+Variables) so the Android app points at it.
+
 ## Flutter client
 
 See `forge_flutter/README.md` for setup. The app expects the backend at
@@ -72,7 +84,6 @@ security config.
   backend has no auth, everything resolves to the first user in the database.
 - **Official Z.AI SDK** — replace the third-party `z-ai-web-dev-sdk` (plaintext
   key file) with the official SDK once available.
-- **CI pipeline** — typecheck + lint + test + build on every push.
 - **Remote AI images** — endpoints currently accept base64 only; wire up the
   `IMAGE_URL_ALLOWLIST` SSRF-safe remote image support.
 

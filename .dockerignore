@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.z-ai-config
+*.db
+*.log
+.DS_Store
+public/*.zip
