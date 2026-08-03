@@ -14,12 +14,7 @@ import {
 } from 'lucide-react'
 import { GlassCard, SectionHeader } from '@/components/forge/card'
 import { Counter } from '@/components/forge/motion'
-
-async function fetchJSON<T>(url: string): Promise<T> {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
+import { fetchJSON } from '@/lib/api'
 
 interface ProgressData {
   range: number

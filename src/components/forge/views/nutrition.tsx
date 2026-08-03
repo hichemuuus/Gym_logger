@@ -10,16 +10,11 @@ import {
 import { GlassCard, SectionHeader } from '@/components/forge/card'
 import { Counter, RingProgress, BarProgress } from '@/components/forge/motion'
 import { useAppStore } from '@/lib/store'
+import { fetchJSON } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-
-async function fetchJSON<T>(url: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(url, opts)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
 
 interface User {
   dailyCalorieTarget: number
@@ -325,15 +320,12 @@ function AddMealSheet({ open, onOpenChange, defaultMealType, onLogged }: {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const recognizeMutation = useMutation({
-    mutationFn: async (base64: string) => {
-      const r = await fetch('/api/ai/food', {
+    mutationFn: async (base64: string) =>
+      fetchJSON<{ result: FoodRecognitionResult }>('/api/ai/food', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: base64 }),
-      })
-      if (!r.ok) throw new Error('AI recognition failed')
-      return r.json() as Promise<{ result: FoodRecognitionResult }>
-    },
+      }),
     onSuccess: (data) => {
       setResult(data.result)
       toast.success(`Identified ${data.result.items.length} food item${data.result.items.length === 1 ? '' : 's'}`)
@@ -342,15 +334,12 @@ function AddMealSheet({ open, onOpenChange, defaultMealType, onLogged }: {
   })
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const r = await fetch('/api/meals', {
+    mutationFn: async (payload: any) =>
+      fetchJSON('/api/meals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      })
-      if (!r.ok) throw new Error('Failed to save meal')
-      return r.json()
-    },
+      }),
     onSuccess: () => {
       toast.success('Meal logged!')
       onLogged()

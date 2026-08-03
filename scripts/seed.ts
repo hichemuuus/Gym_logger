@@ -5,6 +5,7 @@
  * Run: bun run scripts/seed.ts
  */
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 import { estimate1RM } from '../src/lib/gamification'
 
 const db = new PrismaClient()
@@ -94,6 +95,9 @@ function daysAgo(days: number, hour = 9, minute = 0): Date {
 async function main() {
   console.log('🌱 Seeding database…')
 
+  const demoPassword = process.env.SEED_DEMO_PASSWORD || 'password'
+  const passwordHash = await bcrypt.hash(demoPassword, 10)
+
   await db.userAchievement.deleteMany()
   await db.coachMessage.deleteMany()
   await db.coachThread.deleteMany()
@@ -111,6 +115,7 @@ async function main() {
     data: {
       email: 'alex@forge.app',
       name: 'Alex Carter',
+      passwordHash,
       sex: 'male',
       birthDate: new Date('1995-04-12'),
       heightCm: 180,
@@ -132,7 +137,7 @@ async function main() {
       accentColor: 'lime',
     },
   })
-  console.log(`  ✓ Created user ${user.name}`)
+  console.log(`  ✓ Created user ${user.name} (login: ${user.email} / ${demoPassword})`)
 
   for (const ex of EXERCISES) {
     await db.exercise.create({

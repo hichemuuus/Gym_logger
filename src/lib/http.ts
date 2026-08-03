@@ -20,6 +20,14 @@ export function badRequest(message = 'Invalid request'): NextResponse {
   return fail(400, message)
 }
 
+export function unauthorized(message = 'Authentication required'): NextResponse {
+  return fail(401, message)
+}
+
+export function conflict(message: string): NextResponse {
+  return fail(409, message)
+}
+
 export function notFound(resource = 'resource'): NextResponse {
   return fail(404, `${resource} not found`)
 }

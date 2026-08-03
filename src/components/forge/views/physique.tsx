@@ -11,13 +11,8 @@ import { GlassCard, SectionHeader } from '@/components/forge/card'
 import { Counter, BarProgress } from '@/components/forge/motion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { fetchJSON } from '@/lib/api'
 import { toast } from 'sonner'
-
-async function fetchJSON<T>(url: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(url, opts)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
 
 interface PhysiquePhoto {
   id: string
@@ -223,15 +218,12 @@ function AddPhysiqueSheet({ open, onOpenChange, onLogged }: {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const analyzeMutation = useMutation({
-    mutationFn: async (base64: string) => {
-      const r = await fetch('/api/ai/physique', {
+    mutationFn: async (base64: string) =>
+      fetchJSON<{ result: PhysiqueAnalysis }>('/api/ai/physique', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: base64, pose }),
-      })
-      if (!r.ok) throw new Error('AI analysis failed')
-      return r.json() as Promise<{ result: PhysiqueAnalysis }>
-    },
+      }),
     onSuccess: (data) => {
       setResult(data.result)
       toast.success('Analysis complete')
@@ -240,15 +232,12 @@ function AddPhysiqueSheet({ open, onOpenChange, onLogged }: {
   })
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const r = await fetch('/api/physique', {
+    mutationFn: async (payload: any) =>
+      fetchJSON('/api/physique', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      })
-      if (!r.ok) throw new Error('Failed to save')
-      return r.json()
-    },
+      }),
     onSuccess: () => {
       toast.success('Physique photo saved! +50 XP')
       onLogged()

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { createThreadSchema } from '@/lib/validation'
-import { badRequest, serverError, readJson, ClientError, zodError } from '@/lib/http'
+import { badRequest, serverError, readJson, ClientError, zodError, unauthorized } from '@/lib/http'
 
 // GET /api/coach?threadId=xxx  (use "first" to get the user's most recent thread)
 // If no threadId provided, returns the list of all threads.
 export async function GET(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     let threadId = req.nextUrl.searchParams.get('threadId')
 
     if (threadId === 'first') {
@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
     })
     return NextResponse.json({ threads })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET coach', err, req.headers.get('x-request-id'))
   }
 }
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
 // POST /api/coach — create a new thread
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const body = await readJson(req)
     const parsed = createThreadSchema.safeParse(body)
     if (!parsed.success) return zodError(parsed.error)
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
     })
     return NextResponse.json({ thread })
   } catch (err: any) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     if (err instanceof ClientError) return badRequest(err.message)
     return serverError('POST coach', err, req.headers.get('x-request-id'))
   }

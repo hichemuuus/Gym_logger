@@ -14,14 +14,9 @@ import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAppStore } from '@/lib/store'
+import { fetchJSON } from '@/lib/api'
 import { toast } from 'sonner'
 import { useState } from 'react'
-
-async function fetchJSON<T>(url: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(url, opts)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
 
 interface User {
   id: string
@@ -58,15 +53,12 @@ export function SettingsView() {
   }
 
   const updateMutation = useMutation({
-    mutationFn: async (payload: Partial<User>) => {
-      const r = await fetch('/api/user', {
+    mutationFn: async (payload: Partial<User>) =>
+      fetchJSON<User>('/api/user', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      })
-      if (!r.ok) throw new Error('Failed to update')
-      return r.json()
-    },
+      }),
     onSuccess: () => toast.success('Settings saved'),
     onError: (err: any) => toast.error(err.message ?? 'Save failed'),
   })

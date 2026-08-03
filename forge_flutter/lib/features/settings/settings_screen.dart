@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../data/providers/providers.dart';
+import '../../services/auth_service.dart';
 import '../../shared/widgets/widgets.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -226,6 +227,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
               icon: const Icon(Icons.save, size: 18),
               label: const Text('Save Changes'),
+            ),
+            const SizedBox(height: 16),
+
+            // Log out
+            OutlinedButton.icon(
+              onPressed: () async {
+                await ref.read(authControllerProvider.notifier).logout();
+                // The router guard redirects to /login automatically.
+              },
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Log out'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+                side: BorderSide(color: Theme.of(context).colorScheme.error.withOpacity(0.4)),
+              ),
             ),
             const SizedBox(height: 32),
           ],

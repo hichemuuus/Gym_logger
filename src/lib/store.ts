@@ -29,6 +29,10 @@ interface DraftSet {
 }
 
 interface AppState {
+  // Authentication — JWT returned by POST /api/auth/login|register.
+  token: string | null
+  setToken: (t: string | null) => void
+
   // View routing
   view: ViewKey
   setView: (v: ViewKey) => void
@@ -65,6 +69,9 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
+      token: null,
+      setToken: (t) => set({ token: t }),
+
       view: 'dashboard',
       setView: (v) => set({ view: v }),
 
@@ -99,6 +106,7 @@ export const useAppStore = create<AppState>()(
     {
       name: 'forge-app',
       partialize: (s) => ({
+        token: s.token,
         theme: s.theme,
         waterMl: s.waterMl,
         waterTargetMl: s.waterTargetMl,

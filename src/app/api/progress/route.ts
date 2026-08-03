@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { rangeParam, RANGE_MAX } from '@/lib/validation'
-import { serverError } from '@/lib/http'
+import { serverError, unauthorized } from '@/lib/http'
 
 function startOfDay(d: Date) {
   const x = new Date(d); x.setHours(0, 0, 0, 0); return x
@@ -12,7 +12,7 @@ function startOfDay(d: Date) {
 // Returns aggregated analytics: weight trend, calories, macros, volume, 1RMs, consistency
 export async function GET(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const raw = req.nextUrl.searchParams.get('range') ?? '30'
     const range = rangeParam.safeParse(raw).success ? rangeParam.parse(raw) : 30
     const since = new Date()
@@ -178,6 +178,7 @@ export async function GET(req: NextRequest) {
       },
     })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET progress', err, req.headers.get('x-request-id'))
   }
 }

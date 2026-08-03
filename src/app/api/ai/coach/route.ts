@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { getAIProvider, withRetry, AIProviderError, type ChatMessage } from '@/lib/ai/provider'
 import { coachMessageSchema } from '@/lib/validation'
 import { coachInsightsSchema } from '@/lib/gamification'
-import { badRequest, notFound, serverError, readJson, ClientError, zodError } from '@/lib/http'
+import { badRequest, notFound, serverError, readJson, ClientError, zodError, unauthorized } from '@/lib/http'
 import { logger } from '@/lib/logger'
 
 const SYSTEM_PROMPT = `You are FORGE AI Coach — an elite, science-based fitness coach embedded in a fitness app.
@@ -52,7 +52,7 @@ function buildContextBlock(ctx: CoachContext | undefined, user: any) {
 export async function POST(req: NextRequest) {
   const requestId = req.headers.get('x-request-id')
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const body = await readJson(req)
     const parsed = coachMessageSchema.safeParse(body)
     if (!parsed.success) return zodError(parsed.error)
@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ reply, insights })
   } catch (err: any) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     if (err instanceof ClientError) return badRequest(err.message)
     if (err instanceof AIProviderError) {
       logger.error('Coach provider error', { error: err.message }, requestId)

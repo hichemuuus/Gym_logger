@@ -7,13 +7,8 @@ import { Sparkles, Send, Plus, MessageSquare, Loader2, Zap, Apple, Dumbbell, Moo
 import { GlassCard } from '@/components/forge/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { fetchJSON } from '@/lib/api'
 import ReactMarkdown from 'react-markdown'
-
-async function fetchJSON<T>(url: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(url, opts)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
 
 interface CoachMessage {
   id: string
@@ -57,15 +52,12 @@ export function CoachView() {
   // Optimistic message — show user input immediately
   const [optimisticMsg, setOptimisticMsg] = useState<string | null>(null)
   const sendMutation = useMutation({
-    mutationFn: async (payload: { threadId: string; message: string }) => {
-      const r = await fetch('/api/ai/coach', {
+    mutationFn: async (payload: { threadId: string; message: string }) =>
+      fetchJSON<{ reply: string; insights?: any }>('/api/ai/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      })
-      if (!r.ok) throw new Error('Coach failed')
-      return r.json() as Promise<{ reply: string; insights?: any }>
-    },
+      }),
     onMutate: (vars) => {
       setOptimisticMsg(vars.message)
       setInput('')

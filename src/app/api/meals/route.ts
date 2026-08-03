@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { createMealSchema, rangeParam, idParam } from '@/lib/validation'
 import { nextStreak, applyXpGain } from '@/lib/gamification'
-import { badRequest, notFound, serverError, readJson, ClientError, zodError } from '@/lib/http'
+import { badRequest, notFound, serverError, readJson, ClientError, zodError, unauthorized } from '@/lib/http'
 
 const MEAL_XP = 25
 
 // GET /api/meals?range=30 | today | all
 export async function GET(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const raw = req.nextUrl.searchParams.get('range') ?? '30'
     const range = raw === 'all' ? 99999 : raw === 'today' ? 1 : rangeParam.safeParse(raw).success ? rangeParam.parse(raw) : 30
     const since = new Date()
@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
     })
     return NextResponse.json({ meals })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET meals', err, req.headers.get('x-request-id'))
   }
 }
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
 // POST /api/meals — create a meal (optionally with items)
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const body = await readJson(req)
     const parsed = createMealSchema.safeParse(body)
     if (!parsed.success) return zodError(parsed.error)
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ meal, xpGain: result.xpGain, newStreak: result.newStreak })
   } catch (err: any) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     if (err instanceof ClientError) return badRequest(err.message)
     return serverError('POST meal', err, req.headers.get('x-request-id'))
   }
@@ -105,7 +107,7 @@ export async function POST(req: NextRequest) {
 // DELETE /api/meals?id=xxx
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const id = req.nextUrl.searchParams.get('id')
     const parsedId = idParam.safeParse(id ?? '')
     if (!parsedId.success) return badRequest('id required')
@@ -115,6 +117,7 @@ export async function DELETE(req: NextRequest) {
     if (deleted.count === 0) return notFound('meal')
     return NextResponse.json({ ok: true })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('DELETE meal', err, req.headers.get('x-request-id'))
   }
 }

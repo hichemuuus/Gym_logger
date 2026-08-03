@@ -3,11 +3,13 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Dumbbell, Apple, TrendingUp, Camera,
-  Sparkles, Trophy, Settings, Flame, X, Timer,
+  Sparkles, Trophy, Settings, Flame, X, Timer, LogOut,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchJSON } from '@/lib/api'
 
 interface NavItem {
   key: ViewKey
@@ -135,16 +137,36 @@ function Logo({ compact }: { compact?: boolean }) {
 }
 
 function UserBadge() {
+  const setToken = useAppStore((s) => s.setToken)
+  const { data: user } = useQuery<{ name: string | null; email: string; level: number; totalXp: number }>({
+    queryKey: ['user'],
+    queryFn: () => fetchJSON('/api/user'),
+  })
+  const initials = user?.name
+    ? user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+    : (user?.email?.[0] ?? '?').toUpperCase()
+  const displayName = user?.name ?? user?.email ?? 'FORGE User'
+
   return (
     <div className="rounded-2xl glass p-3 mt-2">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-primary-foreground font-bold text-sm">
-          AC
+          {initials}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium truncate">Alex Carter</div>
-          <div className="text-xs text-muted-foreground">Level 7 · 4,240 XP</div>
+          <div className="text-sm font-medium truncate">{displayName}</div>
+          <div className="text-xs text-muted-foreground">
+            {user ? `Level ${user.level} · ${user.totalXp.toLocaleString()} XP` : '…'}
+          </div>
         </div>
+        <button
+          onClick={() => setToken(null)}
+          className="w-8 h-8 rounded-full bg-secondary hover:bg-secondary/70 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          title="Log out"
+          aria-label="Log out"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
       </div>
     </div>
   )

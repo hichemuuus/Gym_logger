@@ -23,6 +23,26 @@ export const rangeParam = z
 
 export const idParam = z.string().min(1).max(64)
 
+// ─── Auth ───────────────────────────────────────────────────────────────────
+
+const emailField = z.string().trim().toLowerCase().email().max(254)
+const passwordField = z.string().min(8, 'password must be at least 8 characters').max(128)
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    email: emailField,
+    password: passwordField,
+  })
+  .strict()
+
+export const loginSchema = z
+  .object({
+    email: emailField,
+    password: z.string().min(1, 'password is required').max(128),
+  })
+  .strict()
+
 // ─── Meal ───────────────────────────────────────────────────────────────────
 
 const mealItemSchema = z.object({

@@ -10,16 +10,11 @@ import {
 import { GlassCard, SectionHeader } from '@/components/forge/card'
 import { Counter } from '@/components/forge/motion'
 import { useAppStore } from '@/lib/store'
+import { fetchJSON } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-
-async function fetchJSON<T>(url: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(url, opts)
-  if (!r.ok) throw new Error(`fetch ${url} failed: ${r.status}`)
-  return r.json() as Promise<T>
-}
 
 interface Exercise {
   id: string

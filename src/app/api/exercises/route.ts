@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
-import { serverError } from '@/lib/http'
+import { getCurrentUser, AuthError } from '@/lib/auth'
+import { serverError, unauthorized } from '@/lib/http'
 
 export async function GET(req: NextRequest) {
   try {
-    await getCurrentUser()
+    await getCurrentUser(req)
     // Batch all set statistics with 3 queries instead of N+1 per exercise.
     const exercises = await db.exercise.findMany({ orderBy: { name: 'asc' } })
     const exerciseIds = exercises.map((e) => e.id)
@@ -54,6 +54,7 @@ export async function GET(req: NextRequest) {
     })
     return NextResponse.json({ exercises: enriched })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET exercises', err, req.headers.get('x-request-id'))
   }
 }

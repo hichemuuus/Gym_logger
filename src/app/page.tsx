@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTheme } from 'next-themes'
 import { Sidebar, BottomNav, TopBar, RestTimerOverlay } from '@/components/forge/shell'
+import { LoginView } from '@/components/forge/login'
 import { useAppStore } from '@/lib/store'
 import { DashboardView } from '@/components/forge/views/dashboard'
 import { WorkoutView } from '@/components/forge/views/workout'
@@ -77,6 +78,10 @@ function AppShell() {
 }
 
 export default function Home() {
+  const token = useAppStore((s) => s.token)
+
+  if (!token) return <LoginView />
+
   return (
     <QueryClientProvider client={queryClient}>
       <AppShell />

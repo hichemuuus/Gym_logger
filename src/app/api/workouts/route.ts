@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { createWorkoutSchema, rangeParam } from '@/lib/validation'
 import { estimate1RM, nextStreak, applyXpGain } from '@/lib/gamification'
-import { badRequest, serverError, readJson, ClientError, zodError } from '@/lib/http'
+import { badRequest, serverError, readJson, ClientError, zodError, unauthorized } from '@/lib/http'
 
 const WORKOUT_XP = 50
 const PR_XP = 100
@@ -11,7 +11,7 @@ const PR_XP = 100
 // GET /api/workouts?range=30 | today | all
 export async function GET(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const raw = req.nextUrl.searchParams.get('range') ?? '30'
     const range = raw === 'all' ? 99999 : raw === 'today' ? 1 : rangeParam.safeParse(raw).success ? rangeParam.parse(raw) : 30
     const since = new Date()
@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ sessions })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET workouts', err, req.headers.get('x-request-id'))
   }
 }
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
 // POST /api/workouts — create a new session (optionally with sets)
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const body = await readJson(req)
     const parsed = createWorkoutSchema.safeParse(body)
     if (!parsed.success) return zodError(parsed.error)
@@ -124,6 +125,7 @@ export async function POST(req: NextRequest) {
       level: result.level,
     })
   } catch (err: any) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     if (err instanceof ClientError) return badRequest(err.message)
     return serverError('POST workout', err, req.headers.get('x-request-id'))
   }

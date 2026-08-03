@@ -29,11 +29,13 @@ forge_flutter/
 │   │   └── providers/providers.dart   Riverpod FutureProvider for each domain
 │   ├── services/
 │   │   ├── ai_service.dart            Wraps /api/ai/* endpoints
+│   │   ├── auth_service.dart          Secure token storage + AuthController
 │   │   └── storage_service.dart       SharedPreferences (water, draft workout)
 │   ├── shared/
 │   │   ├── widgets/widgets.dart       GlassCard, RingProgress, AnimatedCounter…
 │   │   └── layout/app_shell.dart      Sidebar + bottom nav + rest timer overlay
 │   └── features/
+│       ├── auth/login_screen.dart     Login / register + token handling
 │       ├── dashboard/dashboard_screen.dart
 │       ├── workout/workout_screen.dart
 │       ├── nutrition/nutrition_screen.dart
@@ -122,6 +124,11 @@ flutter pub get
 ---
 
 ## 4. Run on a device / emulator
+
+> **First launch:** the app opens on the login screen. Log in with the seed
+> demo user (`alex@forge.app` / `password` — see the parent README) or create
+> an account with Register. The token is stored in `flutter_secure_storage`
+> and the app stays logged in across restarts.
 
 ### Android emulator
 1. Open Android Studio → Device Manager → create a Pixel 7 emulator (API 34).
@@ -382,9 +389,11 @@ recommended distribution channel — no MediaFire links, versioned, free.
   HTTP calls to the backend. Adding Drift (SQLite) for offline caching is a
   future enhancement — the web app uses TanStack Query for a similar purpose
   but is also online-only.
-- **Authentication**: the Next.js backend currently uses a single demo user
-  (looked up by `getCurrentUser()`). For a real product, wire up JWT in the
-  Next.js API and store the token in `flutter_secure_storage` on the client.
+- **Authentication**: JWT auth is implemented end to end — login/register
+  screens, Bearer token interceptor in `core/api_client.dart`, token persisted
+  in `flutter_secure_storage`, router guard redirecting to `/login`, and a
+  Log out button in the settings screen. A 401 on any request clears the
+  token and returns you to the login screen.
 - **Push notifications**: the settings screen exposes toggles but no
   `flutter_local_notifications` scheduling is wired. Add this if you want
   real workout/hydration reminders.

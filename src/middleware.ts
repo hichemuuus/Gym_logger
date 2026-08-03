@@ -25,13 +25,19 @@ interface Bucket {
 const WINDOW_MS = 60_000
 const AI_LIMIT = 20 // requests per minute per IP (cost protection)
 const GENERAL_LIMIT = 300 // requests per minute per IP
+const AUTH_LIMIT = 30 // login/register attempts per minute per IP (brute-force protection)
 const buckets = new Map<string, Bucket>()
 const MAX_BUCKETS = 10_000
 
 const AI_PATHS = ['/api/ai/', '/api/coach']
+const AUTH_PATHS = ['/api/auth/']
 
 function isAIPath(pathname: string): boolean {
   return AI_PATHS.some((p) => pathname.startsWith(p))
+}
+
+function isAuthPath(pathname: string): boolean {
+  return AUTH_PATHS.some((p) => pathname.startsWith(p))
 }
 
 function sweep(): void {
@@ -47,8 +53,7 @@ function sweep(): void {
   }
 }
 
-function checkRateLimit(key: string, ai: boolean): boolean {
-  const limit = ai ? AI_LIMIT : GENERAL_LIMIT
+function checkRateLimit(key: string, limit: number): boolean {
   const now = Date.now()
   const bucket = buckets.get(key)
   if (!bucket || bucket.resetAt <= now) {
@@ -69,10 +74,10 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const requestId = req.headers.get('x-request-id') ?? randomUUID()
   const ip = clientIp(req)
-  const ai = isAIPath(pathname)
+  const limit = isAuthPath(pathname) ? AUTH_LIMIT : isAIPath(pathname) ? AI_LIMIT : GENERAL_LIMIT
 
   sweep()
-  if (!checkRateLimit(`${ip}:${ai ? 'ai' : 'g'}:${pathname.split('/')[2] ?? ''}`, ai)) {
+  if (!checkRateLimit(`${ip}:${limit}:${pathname.split('/')[2] ?? ''}`, limit)) {
     const res = NextResponse.json(
       { error: 'Too many requests, please slow down' },
       { status: 429 }

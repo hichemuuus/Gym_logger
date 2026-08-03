@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, AuthError } from '@/lib/auth'
 import { createPhysiqueSchema } from '@/lib/validation'
 import { applyXpGain } from '@/lib/gamification'
-import { badRequest, serverError, readJson, ClientError, zodError } from '@/lib/http'
+import { badRequest, serverError, readJson, ClientError, zodError, unauthorized } from '@/lib/http'
 
 const PHYSIQUE_XP = 50
 
 // GET /api/physique  → list all photos
 export async function GET(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const photos = await db.physiquePhoto.findMany({
       where: { userId: user.id },
       orderBy: { takenAt: 'desc' },
@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     })
     return NextResponse.json({ photos, measurements })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET physique', err, req.headers.get('x-request-id'))
   }
 }
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 // POST /api/physique — create a physique entry (with optional AI analysis)
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const body = await readJson(req)
     const parsed = createPhysiqueSchema.safeParse(body)
     if (!parsed.success) return zodError(parsed.error)
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ photo: result.photo, xpGain: result.xpGain })
   } catch (err: any) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     if (err instanceof ClientError) return badRequest(err.message)
     return serverError('POST physique', err, req.headers.get('x-request-id'))
   }

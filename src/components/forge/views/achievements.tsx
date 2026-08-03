@@ -9,12 +9,7 @@ import {
 import { GlassCard, SectionHeader } from '@/components/forge/card'
 import { Counter, RingProgress, BarProgress } from '@/components/forge/motion'
 import { Badge } from '@/components/ui/badge'
-
-async function fetchJSON<T>(url: string): Promise<T> {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`fetch ${url} failed`)
-  return r.json() as Promise<T>
-}
+import { fetchJSON } from '@/lib/api'
 
 interface Achievement {
   id: string

@@ -25,14 +25,30 @@ Requires Node.js 20+ (developed on Node 24).
 
 ```bash
 npm install
-copy .env.example .env        # then adjust values
+copy .env.example .env        # then adjust values (JWT_SECRET is required in production)
 npx prisma db push            # create the SQLite database
 bun run scripts/seed.ts       # or: npx tsx scripts/seed.ts
 npm run dev                   # http://localhost:3000
 ```
 
-> The seed script creates a demo user. The app is currently a single-user demo:
-> "log in" by selecting the user (no auth is implemented yet).
+> The seed script creates a demo user: `alex@forge.app` / `password` (override
+> with `SEED_DEMO_PASSWORD`). All `/api/*` routes except `/api/auth/*` and
+> `/api/health` require a `Bearer <token>` from login/register.
+
+### Authentication
+
+- **Endpoints** — `POST /api/auth/register` (201, returns `{token, user}`),
+  `POST /api/auth/login` (returns `{token, user}`; generic 401 on bad
+  credentials), `GET /api/user` for the current user.
+- **Tokens** — HS256 JWTs signed with `JWT_SECRET` (must be set outside
+  development; longer than 64 bytes will be truncated). Expiry defaults to
+  30 days, configurable via `JWT_EXPIRES_IN` (e.g. `7d`).
+- **Rate limits** — auth routes are limited to 30 req/min per IP
+  (`AUTH_LIMIT`); login/register use bcrypt cost 12.
+- **Clients** — the web app (`src/app/page.tsx`) gates on a persisted token
+  with a login/register screen; the Flutter app stores the token in
+  flutter_secure_storage and routes through a `/login` screen. A 401 anywhere
+  logs the user out.
 
 ### AI provider
 
@@ -46,7 +62,7 @@ npm run dev                   # http://localhost:3000
 ```bash
 npm run typecheck   # tsc --noEmit
 npm run lint        # eslint
-npm test            # vitest (61 tests: gamification, validation, AI, images)
+npm test            # vitest (77 tests: gamification, validation, AI, images, auth, jwt, passwords)
 npm run build       # next build + standalone output copy
 ```
 
@@ -54,9 +70,11 @@ npm run build       # next build + standalone output copy
 
 `npm run build` produces a `.next/standalone` output (plus `public/` copied in)
 that runs with plain `node server.js`. The middleware enforces rate limits
-(20 req/min AI routes, 300 req/min general), security headers, and `no-store`
-caching. HTTPS terminates at your reverse proxy; SQLite lives in
-`prisma/dev.db` by default — mount it on persistent storage.
+(30 req/min auth, 20 req/min AI routes, 300 req/min general), security
+headers, and `no-store` caching. HTTPS terminates at your reverse proxy;
+SQLite lives in `prisma/dev.db` by default — mount it on persistent storage.
+The standalone server does not auto-load `.env` — set `JWT_SECRET` (and
+`DATABASE_URL`, `AI_PROVIDER`, etc.) in the environment.
 
 The `Dockerfile` packages the standalone server for any container host
 (e.g. Render, Railway, Fly.io, a VPS):
@@ -80,8 +98,6 @@ security config.
 
 ## Roadmap
 
-- **Authentication** — the single biggest blocker to public deployment: the
-  backend has no auth, everything resolves to the first user in the database.
 - **Official Z.AI SDK** — replace the third-party `z-ai-web-dev-sdk` (plaintext
   key file) with the official SDK once available.
 - **Remote AI images** — endpoints currently accept base64 only; wire up the

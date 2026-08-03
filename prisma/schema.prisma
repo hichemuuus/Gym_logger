@@ -18,6 +18,9 @@ model User {
   id            String   @id @default(cuid())
   email         String   @unique
   name          String?
+  // Auth — bcrypt hash of the password (null = account cannot log in yet;
+  // seeded by scripts/seed.ts or created via POST /api/auth/register)
+  passwordHash  String?
   // Profile / settings
   sex           String   @default("male") // male | female | other
   birthDate     DateTime?

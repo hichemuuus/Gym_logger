@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getCurrentUser } from '@/lib/auth'
-import { serverError } from '@/lib/http'
+import { getCurrentUser, AuthError } from '@/lib/auth'
+import { serverError, unauthorized } from '@/lib/http'
 
 // GET /api/achievements — list all + user progress
 export async function GET(req: Request) {
   try {
-    const user = await getCurrentUser()
+    const user = await getCurrentUser(req)
     const [achievements, userAch] = await Promise.all([
       db.achievement.findMany({ orderBy: { tier: 'asc' } }),
       db.userAchievement.findMany({ where: { userId: user.id }, include: { achievement: true } }),
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
       xpInLevel: user.totalXp % 600,
     })
   } catch (err) {
+    if (err instanceof AuthError) return unauthorized(err.message)
     return serverError('GET achievements', err, req.headers.get('x-request-id'))
   }
 }
