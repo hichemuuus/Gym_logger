@@ -5,6 +5,25 @@ allprojects {
     }
 }
 
+// isar_flutter_libs (3.1.0+1) predates AGP 8: no namespace, and its resources
+// (transitive androidx.core) reference attributes newer than its compileSdk 30.
+// Inject a namespace and raise compileSdk so it configures/links under the
+// current AGP. No-ops for every module that already declares both.
+subprojects {
+    afterEvaluate { project ->
+        if (project.plugins.hasPlugin('com.android.library')) {
+            if (project.android.namespace == null) {
+                project.android.namespace = 'dev.isar.isar_flutter_libs'
+            }
+            def raw = project.android.compileSdkVersion
+            def current = raw == null ? 0 : (raw instanceof CharSequence ? raw.toString().replace('android-', '').toInteger() : raw)
+            if (current < 35) {
+                project.android.compileSdkVersion 35
+            }
+        }
+    }
+}
+
 rootProject.buildDir = "../build"
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"

@@ -10,6 +10,7 @@ class GlassCard extends StatelessWidget {
   final double borderRadius;
   final bool strong;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Color? customColor;
 
   const GlassCard({
@@ -19,6 +20,7 @@ class GlassCard extends StatelessWidget {
     this.borderRadius = 24,
     this.strong = false,
     this.onTap,
+    this.onLongPress,
     this.customColor,
   });
 
@@ -29,6 +31,7 @@ class GlassCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(borderRadius),
         child: Container(
           padding: padding,
@@ -38,7 +41,7 @@ class GlassCard extends StatelessWidget {
             border: Border.all(color: fc.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -55,7 +58,8 @@ class SectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? action;
-  const SectionHeader({super.key, required this.title, this.subtitle, this.action});
+  const SectionHeader(
+      {super.key, required this.title, this.subtitle, this.action});
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +224,7 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
     if (glow) {
-      paint.maskFilter = MaskFilter.blur(BlurStyle.inner, 0);
+      paint.maskFilter = const MaskFilter.blur(BlurStyle.inner, 0);
     }
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -240,7 +244,8 @@ class BarProgress extends StatelessWidget {
   final double value; // 0..1
   final Color? color;
   final double height;
-  const BarProgress({super.key, required this.value, this.color, this.height = 8});
+  const BarProgress(
+      {super.key, required this.value, this.color, this.height = 8});
 
   @override
   Widget build(BuildContext context) {
@@ -296,9 +301,8 @@ class AnimatedCounter extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, v, _) {
         final n = num.parse(v.toStringAsFixed(decimals));
-        final text = formatter != null
-            ? formatter!(n)
-            : n.toStringAsFixed(decimals);
+        final text =
+            formatter != null ? formatter!(n) : n.toStringAsFixed(decimals);
         return Text('$prefix$text$suffix', style: style);
       },
     );
@@ -311,7 +315,12 @@ class StatChip extends StatelessWidget {
   final String value;
   final String? unit;
   final IconData? icon;
-  const StatChip({super.key, required this.label, required this.value, this.unit, this.icon});
+  const StatChip(
+      {super.key,
+      required this.label,
+      required this.value,
+      this.unit,
+      this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -349,11 +358,8 @@ class StatChip extends StatelessWidget {
   }
 }
 
-/// Convenience: format a date as "Jul 31".
-String formatShortDate(DateTime d) =>
-    '${const ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.month - 1]} ${d.day}';
-
 /// Format a time as "5:30 PM".
+/// Date formatting helpers live in `core/utils/date_utils.dart`.
 String formatTime(DateTime d) {
   final h = d.hour > 12 ? d.hour - 12 : (d.hour == 0 ? 12 : d.hour);
   final ampm = d.hour >= 12 ? 'PM' : 'AM';

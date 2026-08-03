@@ -1,11 +1,8 @@
-// FORGE — AI Gym Logger & Nutrition Coach
-// Flutter port of the FORGE web app.
-//
-// Backend: the Next.js API at the URL configured in lib/core/constants.dart.
-// To run on Android emulator: use http://10.0.2.2:3000
-// To run on a physical device: use your dev machine's LAN IP, e.g. http://192.168.1.50:3000
-// For production: deploy the Next.js backend and set its HTTPS URL here.
-
+/// FORGE — Offline-first Gym & Nutrition Tracker.
+///
+/// All data is stored locally on-device using Isar. There is no remote
+/// backend, no AI service, and no network dependency. The app launches
+/// fully offline and stays offline.
 library forge_flutter;
 
 import 'package:flutter/material.dart';
@@ -13,23 +10,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
-import 'core/theme.dart';
+import 'data/datasources/local/isar_database.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Lock to portrait — fitness app is designed for vertical scrolling
-  SystemChrome.setPreferredOrientations([
+  // Lock to portrait — fitness app is designed for vertical scrolling.
+  await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
 
-  // Transparent system bars — Flutter controls the color via AnnotatedRegion
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  // Pre-open the Isar database so the first frame doesn't have to wait.
+  // We don't need to await the result; providers that depend on Isar will
+  // await the same future and the UI shows a loading state until it's ready.
+  IsarDatabase.get();
 
   runApp(const ProviderScope(child: ForgeApp()));
 }

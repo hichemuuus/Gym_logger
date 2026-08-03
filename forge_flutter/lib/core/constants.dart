@@ -1,19 +1,13 @@
-/// App-wide constants & configuration.
+/// App-wide constants & configuration for the offline-first FORGE app.
 ///
-/// 🔧 **API_BASE_URL** — change this to point at your running Next.js backend:
-///   • Android emulator:  `http://10.0.2.2:3000`
-///   • Physical device:   `http://192.168.1.50:3000` (your dev machine's LAN IP)
-///   • Production:        `https://api.your-forge-app.com`
-///
-/// The backend code lives in the parent Next.js project (`/api/...`).
+/// All data is stored locally on-device using Isar. There is no remote
+/// backend, no AI service, and no network dependency.
+library;
+
+import 'package:flutter/material.dart' show IconData, Icons;
+
 class ForgeConstants {
   ForgeConstants._();
-
-  /// Base URL for all API requests. Adjust for your environment.
-  static const String apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
 
   // Animation durations
   static const Duration fast = Duration(milliseconds: 180);
@@ -23,15 +17,69 @@ class ForgeConstants {
   // XP thresholds
   static const int xpPerLevel = 600;
 
-  // Default macro targets (used if user has none set)
+  // Default macro targets (used until the user sets their own)
   static const int defaultCalorieTarget = 2400;
   static const int defaultProteinTarget = 180;
   static const int defaultCarbTarget = 260;
   static const int defaultFatTarget = 75;
   static const int defaultWaterTargetMl = 3500;
+
+  /// Isar database file name.
+  static const String isarDbName = 'forge';
+
+  /// Maximum number of recent foods the food database will return by default.
+  static const int maxRecentFoods = 50;
+
+  /// Maximum number of days of meal history used to compute streaks.
+  static const int streakWindowDays = 30;
 }
 
-/// Epley 1RM estimate.
+/// Supported meal types. Stored as a string in Isar for forward compatibility
+/// (avoids needing a schema migration when a new meal type is added).
+enum MealType {
+  breakfast,
+  lunch,
+  dinner,
+  snacks;
+
+  String get label {
+    switch (this) {
+      case MealType.breakfast:
+        return 'Breakfast';
+      case MealType.lunch:
+        return 'Lunch';
+      case MealType.dinner:
+        return 'Dinner';
+      case MealType.snacks:
+        return 'Snacks';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case MealType.breakfast:
+        return Icons.egg_outlined;
+      case MealType.lunch:
+        return Icons.lunch_dining_outlined;
+      case MealType.dinner:
+        return Icons.dinner_dining_outlined;
+      case MealType.snacks:
+        return Icons.cookie_outlined;
+    }
+  }
+
+  /// Stable storage key — never change the order or rename, it is persisted.
+  String get key => name;
+
+  static MealType fromKey(String key) {
+    return MealType.values.firstWhere(
+      (t) => t.key == key,
+      orElse: () => MealType.snacks,
+    );
+  }
+}
+
+/// Epley 1RM estimate (used by workout feature, kept here for shared use).
 double estimate1RM(double weight, int reps) {
   if (reps <= 1) return weight;
   return (weight * (1 + reps / 30) * 10).roundToDouble() / 10;

@@ -1,528 +1,247 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
-import '../../data/models/models.dart';
-import '../../data/providers/providers.dart';
+import '../../core/utils/date_utils.dart';
+import '../../data/models/isar/models.dart';
+import '../../features/nutrition/providers/nutrition_providers.dart';
 import '../../shared/widgets/widgets.dart';
 
-class ProgressScreen extends ConsumerStatefulWidget {
+/// Progress screen — shows the last 7 days of nutrition tracking using the
+/// real local data we already have (DailyNutritionSummary rows).
+///
+/// No placeholder data; if there's no history yet, an empty state is shown.
+class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
   @override
-  ConsumerState<ProgressScreen> createState() => _ProgressScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = DateTime.now();
+    final start = now.subtract(const Duration(days: 6));
+    final startDateIso = dateIso(start);
+    final endDateIso = dateIso(now);
+    final historyAsync = ref.watch(
+        dailyNutritionRangeProvider((start: startDateIso, end: endDateIso)));
+    final streakAsync = ref.watch(nutritionStreakProvider);
 
-class _ProgressScreenState extends ConsumerState<ProgressScreen> {
-  int _range = 30;
-
-  @override
-  Widget build(BuildContext context) {
-    final progressAsync = ref.watch(progressProvider(_range));
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
+      appBar: AppBar(title: const Text('Progress')),
+      body: historyAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (history) {
+          final streak = streakAsync.maybeWhen(data: (s) => s, orElse: () => 0);
+          return ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Progress', style: Theme.of(context).textTheme.displayMedium),
-                  Text('Analytics · trends · plateaus',
-                      style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: ForgeColors.of(context).border),
-                ),
+              // Streak card
+              GlassCard(
+                padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
-                    ('7D', 7), ('30D', 30), ('90D', 90),
-                  ].map((r) {
-                    final active = _range == r.$2;
-                    return GestureDetector(
-                      onTap: () => setState(() => _range = r.$2),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: active ? ForgeColors.of(context).primary : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Text(r.$1,
-                            style: TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.w600,
-                              color: active ? Colors.black : ForgeColors.of(context).muted,
-                            )),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: ForgeColors.of(context)
+                            .orange
+                            .withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    );
-                  }).toList(),
+                      child: Icon(Icons.local_fire_department_rounded,
+                          color: ForgeColors.of(context).orange, size: 28),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Nutrition streak',
+                              style: Theme.of(context).textTheme.labelSmall),
+                          Text('$streak day${streak == 1 ? '' : 's'}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  )),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 16),
+
+              const SectionHeader(
+                title: 'Last 7 days',
+                subtitle: 'Calories logged per day',
+              ),
+              const SizedBox(height: 8),
+
+              // Simple bar chart
+              if (history.isEmpty)
+                _EmptyWeek()
+              else
+                _WeekBars(history: history),
+              const SizedBox(height: 16),
+
+              // Detail list
+              GlassCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionHeader(title: 'Day-by-day'),
+                    ...history.reversed.map((s) => _DayRow(summary: s)),
+                    if (history.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: Text(
+                              'No history yet — log a meal to get started.',
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go('/nutrition'),
+                icon: const Icon(Icons.restaurant_rounded),
+                label: const Text('Log a meal'),
+              ),
             ],
-          ),
-          const SizedBox(height: 20),
-          progressAsync.when(
-            loading: () => const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-            error: (e, _) => Text('Error: $e'),
-            data: (data) => Column(
-              children: [
-                // Summary tiles
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 1.4,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WeekBars extends StatelessWidget {
+  final List<DailyNutritionSummaryModel> history;
+  const _WeekBars({required this.history});
+
+  @override
+  Widget build(BuildContext context) {
+    final fc = ForgeColors.of(context);
+    final maxCal =
+        history.fold<int>(0, (m, s) => s.calories > m ? s.calories : m);
+    final displayMax = maxCal <= 0 ? 1 : maxCal;
+    return GlassCard(
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        height: 160,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: history.map((s) {
+            final height = (s.calories / displayMax).clamp(0.0, 1.0);
+            final date = DateTime.tryParse(s.dateIso);
+            final label = date == null
+                ? ''
+                : [
+                    'Mon',
+                    'Tue',
+                    'Wed',
+                    'Thu',
+                    'Fri',
+                    'Sat',
+                    'Sun'
+                  ][date.weekday - 1];
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    _SummaryTile('Weight Δ', data.summary.weightChange > 0 ? '+${data.summary.weightChange}' : '${data.summary.weightChange}', 'kg', Icons.scale),
-                    _SummaryTile('Avg Cal', data.summary.avgCalories, 'kcal/d', Icons.local_fire_department),
-                    _SummaryTile('Avg P', data.summary.avgProtein, 'g/d', Icons.bolt),
-                    _SummaryTile('Volume', data.summary.totalVolume, 'kg', Icons.fitness_center),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Body composition
-                GlassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(title: 'Body Composition', subtitle: 'Weight, body fat %, waist over time'),
-                      SizedBox(
-                        height: 240,
-                        child: _BodyCompositionChart(data: data),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Calories + protein
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: GlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SectionHeader(title: 'Calories', subtitle: null),
-                            SizedBox(
-                              height: 180,
-                              child: _AreaChart(
-                                data: data.dailyNutrition.map((d) => (d.date, d.calories.toDouble())).toList(),
-                                color: ForgeColors.of(context).primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SectionHeader(title: 'Protein', subtitle: null),
-                            SizedBox(
-                              height: 180,
-                              child: _AreaChart(
-                                data: data.dailyNutrition.map((d) => (d.date, d.protein)).toList(),
-                                color: ForgeColors.of(context).orange,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // 1RM progression
-                GlassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(title: 'Strength Progression', subtitle: 'Estimated 1RM for top lifts'),
-                      SizedBox(
-                        height: 260,
-                        child: _StrengthChart(data: data),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Volume + Muscle distribution
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: GlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SectionHeader(title: 'Volume', subtitle: null),
-                            SizedBox(
-                              height: 180,
-                              child: _VolumeChart(data: data),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: GlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SectionHeader(title: 'Muscle Groups', subtitle: null),
-                            SizedBox(
-                              height: 180,
-                              child: _MuscleRadar(data: data),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // Plateaus
-                GlassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionHeader(title: 'Plateau Detection', subtitle: 'Lifts showing <0.5% progression'),
-                      if (data.summary.plateaus.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 24),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Icon(Icons.emoji_events, size: 40, color: ForgeColors.of(context).primary),
-                                const SizedBox(height: 8),
-                                Text('No plateaus detected', style: Theme.of(context).textTheme.titleMedium),
-                                Text('Your lifts are progressing well', style: Theme.of(context).textTheme.bodySmall),
-                              ],
-                            ),
+                    Text(
+                      s.calories.toString(),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                        )
-                      else
-                        ...data.summary.plateaus.map((p) => Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.all(12),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                            color: fc.primary
+                                .withValues(alpha: 0.2 + 0.8 * height),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.warning_amber, size: 16, color: Colors.amber[700]),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(p, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.amber[700])),
-                                    Text('Consider a deload week or exercise variation',
-                                        style: TextStyle(fontSize: 11, color: Colors.amber[700]?.withOpacity(0.8))),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        )),
-                    ],
-                  ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(label, style: Theme.of(context).textTheme.labelSmall),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryTile extends StatelessWidget {
-  final String label;
-  final dynamic value;
-  final String unit;
-  final IconData icon;
-  const _SummaryTile(this.label, this.value, this.unit, this.icon);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ForgeColors.of(context).border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 14, color: ForgeColors.of(context).primary),
-          const SizedBox(height: 6),
-          Text(label.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(value.toString(),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
-              const SizedBox(width: 2),
-              Text(unit, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BodyCompositionChart extends StatelessWidget {
-  final ProgressData data;
-  const _BodyCompositionChart({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final fc = ForgeColors.of(context);
-    final points = data.weightTrend.where((p) => p.weight != null).toList();
-    if (points.isEmpty) return const Center(child: Text('No data'));
-    final weights = points.map((p) => p.weight!).toList();
-    final minW = weights.reduce((a, b) => a < b ? a : b) - 1;
-    final maxW = weights.reduce((a, b) => a > b ? a : b) + 1;
-
-    return LineChart(LineChartData(
-      gridData: FlGridData(
-        show: true,
-        drawVerticalLine: false,
-        getDrawingHorizontalLine: (v) => FlLine(color: fc.border, strokeWidth: 1, dashArray: [3, 3]),
-      ),
-      titlesData: FlTitlesData(
-        bottomTitles: AxisTitles(sideTitles: SideTitles(
-          showTitles: true,
-          reservedSize: 24,
-          getTitlesWidget: (v, _) => Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              v.toInt() < points.length ? formatShortDate(DateTime.parse(points[v.toInt()].date)) : '',
-              style: const TextStyle(fontSize: 9, color: Colors.grey),
-            ),
-          ),
-        )),
-        leftTitles: AxisTitles(sideTitles: SideTitles(
-          showTitles: true, reservedSize: 32,
-          getTitlesWidget: (v, _) => Text(v.toStringAsFixed(0), style: const TextStyle(fontSize: 9, color: Colors.grey)),
-        )),
-        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: AxisTitles(sideTitles: SideTitles(
-          showTitles: true, reservedSize: 32,
-          getTitlesWidget: (v, _) => Text('${v.toStringAsFixed(0)}%', style: const TextStyle(fontSize: 9, color: Colors.grey)),
-        )),
-      ),
-      borderData: FlBorderData(show: false),
-      minY: minW, maxY: maxW,
-      lineBarsData: [
-        LineChartBarData(
-          spots: points.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.weight!)).toList(),
-          isCurved: true, curveSmoothness: 0.3,
-          color: fc.primary, barWidth: 2.5,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(show: true, color: fc.primary.withOpacity(0.1)),
-        ),
-      ],
-      lineTouchData: const LineTouchData(enabled: true),
-    ));
-  }
-}
-
-class _AreaChart extends StatelessWidget {
-  final List<(String, double)> data;
-  final Color color;
-  const _AreaChart({required this.data, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    if (data.isEmpty) return const SizedBox.shrink();
-    final maxV = data.map((d) => d.$2).reduce((a, b) => a > b ? a : b);
-    return LineChart(LineChartData(
-      gridData: FlGridData(
-        show: true, drawVerticalLine: false,
-        getDrawingHorizontalLine: (v) => FlLine(color: ForgeColors.of(context).border, strokeWidth: 1, dashArray: [3, 3]),
-      ),
-      titlesData: const FlTitlesData(
-        bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      ),
-      borderData: FlBorderData(show: false),
-      minY: 0, maxY: maxV * 1.1,
-      lineBarsData: [
-        LineChartBarData(
-          spots: data.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.$2)).toList(),
-          isCurved: true, curveSmoothness: 0.3,
-          color: color, barWidth: 2,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(show: true, color: color.withOpacity(0.2)),
-        ),
-      ],
-    ));
-  }
-}
-
-class _StrengthChart extends StatelessWidget {
-  final ProgressData data;
-  const _StrengthChart({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final fc = ForgeColors.of(context);
-    final colors = [fc.primary, fc.cyan, fc.orange, fc.magenta, fc.violet, fc.muted];
-    final series = data.oneRMProgress.entries.toList();
-    if (series.isEmpty) return const Center(child: Text('No strength data yet'));
-
-    // Merge by date
-    final dates = <String>{};
-    for (final s in series) {
-      for (final p in s.value) dates.add(p.date);
-    }
-    final sortedDates = dates.toList()..sort();
-
-    return LineChart(LineChartData(
-      gridData: FlGridData(
-        show: true, drawVerticalLine: false,
-        getDrawingHorizontalLine: (v) => FlLine(color: fc.border, strokeWidth: 1, dashArray: [3, 3]),
-      ),
-      titlesData: FlTitlesData(
-        bottomTitles: AxisTitles(sideTitles: SideTitles(
-          showTitles: true, reservedSize: 24,
-          getTitlesWidget: (v, _) {
-            final i = v.toInt();
-            if (i < 0 || i >= sortedDates.length) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(formatShortDate(DateTime.parse(sortedDates[i])),
-                  style: const TextStyle(fontSize: 9, color: Colors.grey)),
+              ),
             );
-          },
-        )),
-        leftTitles: AxisTitles(sideTitles: SideTitles(
-          showTitles: true, reservedSize: 36,
-          getTitlesWidget: (v, _) => Text('${v.toStringAsFixed(0)}kg', style: const TextStyle(fontSize: 9, color: Colors.grey)),
-        )),
-        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      ),
-      borderData: FlBorderData(show: false),
-      lineBarsData: series.asMap().entries.map((e) {
-        final color = colors[e.key % colors.length];
-        final spots = <FlSpot>[];
-        for (var i = 0; i < sortedDates.length; i++) {
-          final pt = e.value.value.where((p) => p.date == sortedDates[i]);
-          if (pt.isNotEmpty) {
-            spots.add(FlSpot(i.toDouble(), pt.first.e1rm));
-          }
-        }
-        return LineChartBarData(
-          spots: spots, isCurved: true, curveSmoothness: 0.3,
-          color: color, barWidth: 2,
-          dotData: const FlDotData(show: true),
-        );
-      }).toList(),
-    ));
-  }
-}
-
-class _VolumeChart extends StatelessWidget {
-  final ProgressData data;
-  const _VolumeChart({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final fc = ForgeColors.of(context);
-    if (data.workoutVolume.isEmpty) return const SizedBox.shrink();
-    return BarChart(BarChartData(
-      gridData: FlGridData(
-        show: true, drawVerticalLine: false,
-        getDrawingHorizontalLine: (v) => FlLine(color: fc.border, strokeWidth: 1, dashArray: [3, 3]),
-      ),
-      titlesData: const FlTitlesData(
-        bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      ),
-      borderData: FlBorderData(show: false),
-      barGroups: data.workoutVolume.asMap().entries.map((e) {
-        return BarChartGroupData(
-          x: e.key,
-          barRods: [BarChartRodData(
-            toY: e.value.volume,
-            color: fc.primary,
-            width: 4,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
-          )],
-        );
-      }).toList(),
-    ));
-  }
-}
-
-class _MuscleRadar extends StatelessWidget {
-  final ProgressData data;
-  const _MuscleRadar({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    final fc = ForgeColors.of(context);
-    if (data.muscleDistribution.isEmpty) return const SizedBox.shrink();
-    final maxV = data.muscleDistribution.map((m) => m.volume).reduce((a, b) => a > b ? a : b);
-    return RadarChart(RadarChartData(
-      radarBackgroundColor: fc.border.withOpacity(0.3),
-      radarBorderData: BorderSide(color: fc.border),
-      tickCount: 4,
-      ticksTextStyle: const TextStyle(fontSize: 8, color: Colors.grey),
-      tickBorderData: BorderSide(color: fc.border, width: 1),
-      gridBorderData: BorderSide(color: fc.border, width: 1),
-      titlePositionPercentageOffset: 0.2,
-      getTitle: (idx, angle) {
-        if (idx >= data.muscleDistribution.length) return const RadarChartTitle(text: '');
-        return RadarChartTitle(
-          text: data.muscleDistribution[idx].muscle[0].toUpperCase() + data.muscleDistribution[idx].muscle.substring(1),
-        );
-      },
-      titleTextStyle: const TextStyle(fontSize: 9, color: Colors.grey),
-      dataSets: [
-        RadarDataSet(
-          dataEntries: data.muscleDistribution.map((m) => RadarEntry(value: m.volume / maxV)).toList(),
-          fillColor: fc.primary.withOpacity(0.3),
-          borderColor: fc.primary,
-          borderWidth: 2,
+          }).toList(),
         ),
-      ],
-    ));
+      ),
+    );
+  }
+}
+
+class _DayRow extends StatelessWidget {
+  final DailyNutritionSummaryModel summary;
+  const _DayRow({required this.summary});
+
+  @override
+  Widget build(BuildContext context) {
+    final date = DateTime.tryParse(summary.dateIso);
+    final label = date == null ? summary.dateIso : formatShortDate(date);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+          Text(
+            '${summary.calories} kcal',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(width: 16),
+          Text(
+            '${summary.itemCount} items',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyWeek extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(Icons.show_chart_rounded,
+                size: 40, color: ForgeColors.of(context).muted),
+            const SizedBox(height: 8),
+            Text('No data yet', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Log a meal and your 7-day chart will appear here.',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

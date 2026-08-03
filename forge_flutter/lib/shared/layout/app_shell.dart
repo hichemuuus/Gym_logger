@@ -1,23 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:async';
 
 import '../../core/router.dart';
 import '../../core/theme.dart';
+import '../../features/nutrition/providers/nutrition_providers.dart';
 import '../widgets/widgets.dart';
 
 /// Main app scaffold with sidebar (tablet+) or bottom nav (phone).
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerWidget {
   final Widget child;
   const AppShell({super.key, required this.child});
 
   @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -29,7 +26,7 @@ class _AppShellState extends State<AppShell> {
               return Row(
                 children: [
                   const _Sidebar(),
-                  Expanded(child: _MainContent(child: widget.child)),
+                  Expanded(child: _MainContent(child: child)),
                 ],
               );
             }
@@ -37,7 +34,7 @@ class _AppShellState extends State<AppShell> {
             return Column(
               children: [
                 const _TopBar(),
-                Expanded(child: _MainContent(child: widget.child)),
+                Expanded(child: _MainContent(child: child)),
                 const _BottomNav(),
               ],
             );
@@ -60,7 +57,7 @@ class _MainContent extends StatelessWidget {
           center: const Alignment(-0.8, -0.8),
           radius: 1.5,
           colors: [
-            ForgeColors.of(context).primary.withOpacity(0.08),
+            ForgeColors.of(context).primary.withValues(alpha: 0.08),
             Theme.of(context).scaffoldBackgroundColor,
           ],
         ),
@@ -88,7 +85,8 @@ class _TopBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.85),
+          color:
+              Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
           border: Border(
             bottom: BorderSide(color: ForgeColors.of(context).border),
           ),
@@ -195,16 +193,23 @@ class _BottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final fc = ForgeColors.of(context);
-    // Show only 5 main tabs on mobile
-    final items = navItems.where((n) =>
-      ['dashboard', 'workout', 'nutrition', 'progress', 'coach'].contains(n.path)
-    ).toList();
+    // Show only 5 main tabs on mobile (coach removed — app is offline-first).
+    final items = navItems
+        .where((n) => [
+              'dashboard',
+              'workout',
+              'nutrition',
+              'progress',
+              'settings'
+            ].contains(n.path))
+        .toList();
 
     return SafeArea(
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.95),
+          color:
+              Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.95),
           border: Border(top: BorderSide(color: fc.border)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -275,13 +280,14 @@ class _Logo extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: fc.primary.withOpacity(0.4),
+                color: fc.primary.withValues(alpha: 0.4),
                 blurRadius: 12,
                 spreadRadius: 1,
               ),
             ],
           ),
-          child: const Icon(Icons.local_fire_department, color: Colors.black, size: 20),
+          child: const Icon(Icons.local_fire_department,
+              color: Colors.black, size: 20),
         ),
         if (!compact) ...[
           const SizedBox(width: 10),
@@ -291,9 +297,9 @@ class _Logo extends StatelessWidget {
               RichText(
                 text: TextSpan(
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
                   children: [
                     const TextSpan(text: 'FORGE'),
                     TextSpan(text: '.', style: TextStyle(color: fc.primary)),
@@ -312,12 +318,27 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _UserBadge extends StatelessWidget {
+class _UserBadge extends ConsumerWidget {
   const _UserBadge();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final fc = ForgeColors.of(context);
+    final userAsync = ref.watch(userProvider);
+    final user = userAsync.maybeWhen(
+      data: (u) => u,
+      orElse: () => null,
+    );
+    final name = user?.name?.trim() ?? 'Athlete';
+    final initials = name.isEmpty
+        ? 'A'
+        : name
+            .split(RegExp(r'\s+'))
+            .take(2)
+            .map((w) => w[0].toUpperCase())
+            .join();
+    final level = user?.level ?? 1;
+    final xp = user?.xp ?? 0;
     return GlassCard(
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -330,9 +351,9 @@ class _UserBadge extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'AC',
-              style: TextStyle(
+            child: Text(
+              initials,
+              style: const TextStyle(
                 color: Colors.black,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
@@ -345,13 +366,14 @@ class _UserBadge extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Alex Carter',
+                  name,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                        fontWeight: FontWeight.w600,
+                      ),
+                  overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  'Level 7 · 4,240 XP',
+                  'Level $level · $xp XP',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -438,7 +460,7 @@ class _RestTimerOverlayState extends State<RestTimerOverlay> {
               border: Border.all(color: ForgeColors.of(context).border),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
+                  color: Colors.black.withValues(alpha: 0.3),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -458,7 +480,8 @@ class _RestTimerOverlayState extends State<RestTimerOverlay> {
                         size: 56,
                         strokeWidth: 4,
                       ),
-                      Icon(Icons.timer, color: ForgeColors.of(context).primary, size: 22),
+                      Icon(Icons.timer,
+                          color: ForgeColors.of(context).primary, size: 22),
                     ],
                   ),
                 ),
@@ -469,7 +492,8 @@ class _RestTimerOverlayState extends State<RestTimerOverlay> {
                     Text('REST', style: Theme.of(context).textTheme.labelSmall),
                     Text(
                       '${(secs ~/ 60)}:${(secs % 60).toString().padLeft(2, '0')}',
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      style:
+                          Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),

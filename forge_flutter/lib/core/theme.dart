@@ -8,12 +8,12 @@ class ForgeTheme {
   ForgeTheme._();
 
   // Brand colors — match the web app's oklch palette
-  static const Color _lime = Color(0xFFBEF264);       // primary
-  static const Color _limeDark = Color(0xFFA3E635);   // primary in dark
-  static const Color _cyan = Color(0xFF22D3EE);       // chart-2
-  static const Color _orange = Color(0xFFFB923C);     // chart-3
-  static const Color _magenta = Color(0xFFE879F9);    // chart-4
-  static const Color _violet = Color(0xFFA78BFA);     // chart-5
+  static const Color _lime = Color(0xFFBEF264); // primary
+  static const Color _limeDark = Color(0xFFA3E635); // primary in dark
+  static const Color _cyan = Color(0xFF22D3EE); // chart-2
+  static const Color _orange = Color(0xFFFB923C); // chart-3
+  static const Color _magenta = Color(0xFFE879F9); // chart-4
+  static const Color _violet = Color(0xFFA78BFA); // chart-5
 
   static const Color _bgDark = Color(0xFF0E0E0F);
   static const Color _bgDarkElev = Color(0xFF171718);
@@ -33,8 +33,9 @@ class ForgeTheme {
   static ThemeData _build(Color bg, Color elev, Color primary, bool dark) {
     final fg = dark ? const Color(0xFFF7F7F5) : const Color(0xFF1A1A18);
     final muted = dark ? const Color(0xFF71717A) : const Color(0xFF71717A);
-    final border = dark ? const Color(0xFFFFFFFF).withOpacity(0.08)
-                        : const Color(0xFF000000).withOpacity(0.08);
+    final border = dark
+        ? const Color(0xFFFFFFFF).withValues(alpha: 0.08)
+        : const Color(0xFF000000).withValues(alpha: 0.08);
     final card = elev;
     final secondary = dark ? const Color(0xFF232325) : const Color(0xFFF0F0EC);
 
@@ -56,18 +57,40 @@ class ForgeTheme {
       colorScheme: base,
       scaffoldBackgroundColor: bg,
       brightness: dark ? Brightness.dark : Brightness.light,
-      textTheme: GoogleFonts.interTextTheme(dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme).copyWith(
-        displayLarge: GoogleFonts.inter(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: fg),
-        displayMedium: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: fg),
-        headlineLarge: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: fg),
-        headlineMedium: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: fg),
-        titleLarge: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: fg),
-        titleMedium: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: fg),
+      textTheme: GoogleFonts.interTextTheme(
+              dark ? ThemeData.dark().textTheme : ThemeData.light().textTheme)
+          .copyWith(
+        displayLarge: GoogleFonts.inter(
+            fontSize: 40,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: fg),
+        displayMedium: GoogleFonts.inter(
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: fg),
+        headlineLarge: GoogleFonts.inter(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            color: fg),
+        headlineMedium: GoogleFonts.inter(
+            fontSize: 24, fontWeight: FontWeight.w700, color: fg),
+        titleLarge: GoogleFonts.inter(
+            fontSize: 20, fontWeight: FontWeight.w700, color: fg),
+        titleMedium: GoogleFonts.inter(
+            fontSize: 16, fontWeight: FontWeight.w600, color: fg),
         bodyLarge: GoogleFonts.inter(fontSize: 16, color: fg),
         bodyMedium: GoogleFonts.inter(fontSize: 14, color: fg),
         bodySmall: GoogleFonts.inter(fontSize: 12, color: muted),
-        labelLarge: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: fg),
-        labelSmall: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: muted),
+        labelLarge: GoogleFonts.inter(
+            fontSize: 14, fontWeight: FontWeight.w600, color: fg),
+        labelSmall: GoogleFonts.inter(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.2,
+            color: muted),
       ),
       cardTheme: CardThemeData(
         color: card,
@@ -90,13 +113,15 @@ class ForgeTheme {
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: primary, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
       iconTheme: IconThemeData(color: fg, size: 22),
       chipTheme: ChipThemeData(
         backgroundColor: secondary,
-        labelStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600),
+        labelStyle:
+            GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         side: BorderSide(color: border),
       ),
@@ -105,7 +130,8 @@ class ForgeTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: fg),
+        titleTextStyle: GoogleFonts.inter(
+            fontSize: 18, fontWeight: FontWeight.w700, color: fg),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: card,
@@ -114,7 +140,7 @@ class ForgeTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: true,
-        dragHandleColor: muted.withOpacity(0.4),
+        dragHandleColor: muted.withValues(alpha: 0.4),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: card,
@@ -165,18 +191,25 @@ class ForgeColors extends ThemeExtension<ForgeColors> {
 
   @override
   ForgeColors copyWith({
-    Color? primary, Color? cyan, Color? orange, Color? magenta,
-    Color? violet, Color? border, Color? muted, Color? card,
-  }) => ForgeColors(
-    primary: primary ?? this.primary,
-    cyan: cyan ?? this.cyan,
-    orange: orange ?? this.orange,
-    magenta: magenta ?? this.magenta,
-    violet: violet ?? this.violet,
-    border: border ?? this.border,
-    muted: muted ?? this.muted,
-    card: card ?? this.card,
-  );
+    Color? primary,
+    Color? cyan,
+    Color? orange,
+    Color? magenta,
+    Color? violet,
+    Color? border,
+    Color? muted,
+    Color? card,
+  }) =>
+      ForgeColors(
+        primary: primary ?? this.primary,
+        cyan: cyan ?? this.cyan,
+        orange: orange ?? this.orange,
+        magenta: magenta ?? this.magenta,
+        violet: violet ?? this.violet,
+        border: border ?? this.border,
+        muted: muted ?? this.muted,
+        card: card ?? this.card,
+      );
 
   @override
   ForgeColors lerp(ForgeColors? other, double t) {

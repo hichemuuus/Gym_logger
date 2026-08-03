@@ -1,7 +1,7 @@
 name: forge_flutter
-description: "FORGE — AI Gym Logger & Nutrition Coach. Production-grade Flutter port."
+description: "FORGE — Offline-first Gym & Nutrition Tracker. Production-grade Flutter app."
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -20,22 +20,15 @@ dependencies:
   # Routing
   go_router: ^14.2.0
 
-  # Networking
-  dio: ^5.5.0
-  retrofit: ^4.4.1
-
-  # Models / serialization
-  freezed_annotation: ^2.4.4
-  json_annotation: ^4.9.0
-
-  # Local persistence
+  # Local persistence (offline-first)
+  isar: ^3.1.0+1
+  isar_flutter_libs: ^3.1.0+1
   shared_preferences: ^2.3.0
-  flutter_secure_storage: ^9.2.2
-  cached_network_image: ^3.4.1
+  path_provider: ^2.1.3
+  meta: ^1.15.0
 
-  # Camera / images
+  # Camera / images (local meal photos only)
   image_picker: ^1.1.2
-  image: ^4.2.0
 
   # Charts
   fl_chart: ^0.68.0
@@ -47,24 +40,22 @@ dependencies:
   flutter_animate: ^4.5.0
   shimmer: ^3.0.0
 
-  # Markdown
-  flutter_markdown: ^0.7.3
-
   # Utilities
   intl: ^0.20.2
   collection: ^1.18.0
-  path_provider: ^2.1.3
+  path: ^1.9.0
   url_launcher: ^6.3.0
 
   # Icons
   phosphor_flutter: ^2.1.0
-
   cupertino_icons: ^1.0.8
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  build_runner: ^2.4.13
+  isar_generator: ^3.1.0+1
 
 flutter:
   uses-material-design: true
